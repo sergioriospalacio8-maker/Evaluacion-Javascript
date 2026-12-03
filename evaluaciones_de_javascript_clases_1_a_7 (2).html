@@ -1,0 +1,2165 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Evaluaciones de JavaScript (Clases 1 a 7)</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+    }
+    code, pre {
+      font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+    .option-card {
+      transition: all 0.15s ease;
+    }
+    .option-card:hover:not(.disabled-option) {
+      border-color: #6366f1;
+      background-color: #eef2ff;
+    }
+    .eval-card {
+      transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
+    }
+    .eval-card:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 10px 25px -5px rgba(15, 23, 42, 0.08);
+      border-color: #a5b4fc;
+    }
+    .fade-in {
+      animation: fadeIn 0.2s ease-out;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+  </style>
+</head>
+<body class="min-h-screen antialiased">
+  <div class="max-w-5xl mx-auto px-4 py-6 sm:px-6 lg:px-8">
+
+    <!-- ==================== VISTA 1: MENÚ DE EVALUACIONES ==================== -->
+    <section id="home-view" class="fade-in">
+      <header class="bg-white border border-slate-200 rounded-2xl p-6 sm:p-7 shadow-sm mb-6">
+        <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+          <div>
+            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-100 text-amber-800 mb-2">
+              Curso de JavaScript · 7 Evaluaciones
+            </span>
+            <h1 class="text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight">
+              Centro de Evaluaciones de Práctica
+            </h1>
+            <p class="text-sm text-slate-600 mt-1.5">
+              Selecciona la evaluación que deseas presentar. Cada tema tiene su propio formulario independiente, modo estudio o simulacro, cronómetro y guía rápida.
+            </p>
+          </div>
+          <div class="flex items-center gap-3 shrink-0">
+            <div class="px-4 py-3 rounded-xl bg-slate-50 border border-slate-200 text-center">
+              <div class="text-xs font-medium text-slate-500">Completadas</div>
+              <div id="global-completed" class="text-xl font-bold text-slate-900">0 / 7</div>
+            </div>
+            <div class="px-4 py-3 rounded-xl bg-indigo-50 border border-indigo-100 text-center">
+              <div class="text-xs font-medium text-indigo-700">Promedio</div>
+              <div id="global-average" class="text-xl font-bold text-indigo-700">—</div>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <div id="evals-grid" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+
+      <div class="mt-6 flex justify-end">
+        <button id="clear-all-progress-btn" type="button" class="text-xs font-medium text-slate-500 hover:text-rose-600 transition">
+          Restablecer todo el progreso guardado
+        </button>
+      </div>
+    </section>
+
+    <!-- ==================== VISTA 2: FORMULARIO DE EVALUACIÓN ==================== -->
+    <section id="quiz-view" class="hidden fade-in">
+      <div class="mb-4 flex items-center justify-between gap-3">
+        <button id="back-home-btn" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-sm font-medium bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 shadow-sm transition">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7" />
+          </svg>
+          Volver a evaluaciones
+        </button>
+        <a id="quiz-notion-link" href="#" target="_blank" rel="noopener noreferrer" class="text-xs font-medium text-indigo-600 hover:underline">
+          Ver guía original en Notion ↗
+        </a>
+      </div>
+
+      <!-- Quiz Header -->
+      <header class="bg-white border border-slate-200 rounded-2xl p-5 sm:p-6 shadow-sm mb-6">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+          <div>
+            <div class="flex flex-wrap items-center gap-2 mb-2">
+              <span id="quiz-badge" class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-100 text-amber-800"></span>
+              <span id="quiz-count-badge" class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-slate-100 text-slate-600"></span>
+            </div>
+            <h1 id="quiz-title" class="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight"></h1>
+            <p id="quiz-subtitle" class="text-sm text-slate-600 mt-1"></p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <button id="toggle-notes-btn" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-sm font-medium border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 transition">
+              <svg class="w-4 h-4 text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
+              </svg>
+              Guía rápida
+            </button>
+            <button id="reset-btn" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-sm font-medium border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 transition">
+              <svg class="w-4 h-4 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+              </svg>
+              Reiniciar
+            </button>
+          </div>
+        </div>
+
+        <!-- Mode & Controls Bar -->
+        <div class="mt-5 pt-4 border-t border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="text-xs font-semibold uppercase tracking-wider text-slate-500 mr-1">Modo:</span>
+            <button id="mode-exam-btn" type="button" class="px-3 py-1.5 rounded-lg text-xs font-semibold transition bg-indigo-600 text-white">
+              Simulacro (calificar al final)
+            </button>
+            <button id="mode-study-btn" type="button" class="px-3 py-1.5 rounded-lg text-xs font-semibold transition bg-slate-100 text-slate-700 hover:bg-slate-200">
+              Estudio (feedback inmediato)
+            </button>
+          </div>
+
+          <div class="flex items-center gap-4 text-sm">
+            <div class="flex items-center gap-1.5 text-slate-600">
+              <svg class="w-4 h-4 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+              </svg>
+              <span id="timer-display" class="font-mono font-medium">00:00</span>
+              <button id="toggle-timer-btn" type="button" class="text-xs text-indigo-600 hover:underline ml-1">Pausar</button>
+            </div>
+            <div class="text-slate-600 font-medium">
+              <span id="progress-text">0 / 0</span> respondidas
+            </div>
+          </div>
+        </div>
+
+        <!-- Progress Bar -->
+        <div class="mt-3 w-full bg-slate-100 rounded-full h-2 overflow-hidden">
+          <div id="progress-bar" class="bg-indigo-600 h-2 rounded-full transition-all duration-300" style="width: 0%"></div>
+        </div>
+
+        <!-- Topic Filter Pills -->
+        <div id="topic-filters" class="mt-4 flex flex-wrap gap-1.5"></div>
+      </header>
+
+      <!-- Collapsible Study Notes Drawer -->
+      <section id="notes-panel" class="hidden bg-white border border-indigo-200 rounded-2xl p-5 sm:p-6 shadow-sm mb-6 fade-in">
+        <div class="flex items-center justify-between mb-4">
+          <h2 id="notes-title" class="text-base sm:text-lg font-bold text-slate-900"></h2>
+          <button id="close-notes-btn" type="button" class="text-sm font-medium text-slate-500 hover:text-slate-800 px-2 py-1 rounded-lg hover:bg-slate-100">
+            Cerrar
+          </button>
+        </div>
+        <div id="notes-grid" class="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm text-slate-700"></div>
+      </section>
+
+      <!-- Results Banner -->
+      <section id="results-panel" class="hidden bg-white border border-slate-200 rounded-2xl p-5 sm:p-6 shadow-sm mb-6 fade-in">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-slate-100">
+          <div>
+            <span class="text-xs font-semibold uppercase tracking-wider text-indigo-600">Resultado de la evaluación</span>
+            <h2 id="score-headline" class="text-2xl sm:text-3xl font-bold text-slate-900 mt-1"></h2>
+            <p id="score-subtext" class="text-sm text-slate-600 mt-1"></p>
+          </div>
+          <div class="flex items-center gap-4">
+            <div class="text-center px-4 py-2.5 rounded-xl bg-indigo-50 border border-indigo-100">
+              <div class="text-xs font-medium text-indigo-700">Nota (0 - 5.0)</div>
+              <div id="grade-5" class="text-2xl font-bold text-indigo-700">0.0</div>
+            </div>
+            <div class="text-center px-4 py-2.5 rounded-xl bg-slate-50 border border-slate-200">
+              <div class="text-xs font-medium text-slate-600">Porcentaje</div>
+              <div id="grade-pct" class="text-2xl font-bold text-slate-900">0%</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="mt-4">
+          <h3 class="text-xs font-semibold uppercase tracking-wider text-slate-500 mb-3">Desempeño por tema</h3>
+          <div id="topic-breakdown" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5"></div>
+        </div>
+
+        <div class="mt-5 flex flex-wrap gap-2.5">
+          <button id="review-wrong-btn" type="button" class="px-4 py-2 rounded-xl text-sm font-semibold bg-rose-50 text-rose-700 border border-rose-200 hover:bg-rose-100 transition">
+            Ver solo incorrectas
+          </button>
+          <button id="show-all-after-btn" type="button" class="px-4 py-2 rounded-xl text-sm font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition">
+            Ver todas las preguntas
+          </button>
+          <button id="retry-btn" type="button" class="px-4 py-2 rounded-xl text-sm font-semibold bg-indigo-600 text-white hover:bg-indigo-700 transition">
+            Intentar de nuevo
+          </button>
+          <button id="back-after-btn" type="button" class="px-4 py-2 rounded-xl text-sm font-semibold border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 transition">
+            Elegir otra evaluación
+          </button>
+        </div>
+      </section>
+
+      <!-- Questions Form -->
+      <form id="quiz-form" class="space-y-5" novalidate>
+        <div id="questions-list" class="space-y-5"></div>
+
+        <div id="submit-bar" class="bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 shadow-sm flex flex-col sm:flex-row items-center justify-between gap-3">
+          <div id="submit-hint" class="text-sm text-slate-600">
+            Responde todas las preguntas y presiona <strong>Finalizar y calificar</strong> para ver tu nota y explicaciones.
+          </div>
+          <button id="submit-btn" type="submit" class="w-full sm:w-auto px-6 py-2.5 rounded-xl text-sm font-semibold bg-indigo-600 text-white hover:bg-indigo-700 shadow-sm transition">
+            Finalizar y calificar
+          </button>
+        </div>
+      </form>
+    </section>
+  </div>
+
+  <script>
+    const EVALUATIONS = [
+      {
+        id: "clase-01",
+        badge: "Clase 1",
+        title: "Introducción a JavaScript, variables y tipos de datos",
+        subtitle: "HTML/CSS/JS, atributo defer, consola del navegador, let/const, typeof, strings, Number() y errores comunes.",
+        notionUrl: "https://necessary-tithonia-30a.notion.site/01-introduccion-3f39ff1a253f81258308e51d2e3edb76",
+        notesTitle: "Resumen rápido: Clase 1 de JavaScript",
+        notes: [
+          {
+            title: "1. HTML, CSS, JS y defer",
+            items: [
+              "HTML: estructura y contenido. CSS: presentación y estilo. JS: comportamiento e interacción.",
+              "<script src=\"js/app.js\" defer><\/script> descarga en paralelo y ejecuta el script cuando el HTML termina de cargarse."
+            ]
+          },
+          {
+            title: "2. Consola y Variables",
+            items: [
+              "Consola: console.log(), warn(), error(), table(). Muestra mensaje, archivo y línea en errores.",
+              "const: no se reasigna (usar por defecto). let: sí se reasigna. var: obsoleto.",
+              "Nombres: letras, números, _ y $ (no inician con número), sensibles a mayúsculas, en camelCase."
+            ]
+          },
+          {
+            title: "3. Tipos de datos y typeof",
+            items: [
+              "Básicos: string, number, boolean, undefined (sin valor), null (ausencia intencional), object, array.",
+              "typeof devuelve el tipo en texto (ej. \"boolean\", \"undefined\")."
+            ]
+          },
+          {
+            title: "4. Strings, Conversión y Errores",
+            items: [
+              "Template literals: `Hola ${nombre}`. Métodos: .length, .trim(), .toUpperCase(), .toLowerCase(), .includes().",
+              "\"10\" + 5 da \"105\" (concatena). Usar Number(\"10\") + 5 → 15. Number(\"hola\") → NaN.",
+              "ReferenceError: variable no existe. TypeError: reasignar una const."
+            ]
+          }
+        ],
+        questions: [
+          {
+            id: 1,
+            topic: "Fundamentos y HTML/CSS",
+            type: "choice",
+            prompt: "¿Qué papel cumple JavaScript dentro de una página web en comparación con HTML y CSS?",
+            options: [
+              "Define la estructura y el contenido semántico (títulos, botones, formularios).",
+              "Controla únicamente los colores, tamaños y la distribución visual.",
+              "Aporta comportamiento, interactividad y reactividad (como validar formularios o responder a clics).",
+              "Sirve exclusivamente para gestionar bases de datos en servidores remotos."
+            ],
+            answer: 2,
+            explanation: "HTML define la estructura, CSS la presentación/estilo y JavaScript el comportamiento e interacción en el navegador (aunque también puede usarse en servidores con Node.js)."
+          },
+          {
+            id: 2,
+            topic: "Vincular JS y defer",
+            type: "choice",
+            prompt: "¿Por qué se recomienda incluir el atributo <code>defer</code> en la etiqueta <code>&lt;script src=\"js/app.js\" defer&gt;&lt;/script&gt;</code> dentro del <code>&lt;head&gt;</code>?",
+            options: [
+              "Para evitar que los errores de JavaScript aparezcan en la consola del navegador.",
+              "Para que el archivo JS se descargue en paralelo y se ejecute cuando el HTML ya terminó de cargarse.",
+              "Para convertir automáticamente todas las variables var en const.",
+              "Para ejecutar el código JavaScript antes de que el navegador lea el HTML."
+            ],
+            answer: 1,
+            explanation: "Con defer, el navegador descarga el script en paralelo sin bloquear el HTML y lo ejecuta al final de la carga del documento, asegurando que los elementos de la página ya existan."
+          },
+          {
+            id: 3,
+            topic: "Consola del navegador",
+            type: "choice",
+            prompt: "¿Qué método de consola permite mostrar un arreglo de objetos en forma de tabla ordenada?",
+            options: ["console.warn()", "console.grid()", "console.table()", "console.error()"],
+            answer: 2,
+            explanation: "console.table() imprime arreglos u objetos en formato de tabla en la consola del navegador, mientras que warn() muestra advertencias en amarillo y error() errores en rojo."
+          },
+          {
+            id: 4,
+            topic: "Variables (let, const, var)",
+            type: "choice",
+            prompt: "Según las buenas prácticas modernas de JavaScript, ¿cuándo debes usar <code>const</code> y cuándo <code>let</code>?",
+            options: [
+              "Usar var por defecto y const solo para números.",
+              "Usar let siempre, porque const solo sirve para texto.",
+              "Usar const por defecto y cambiar a let únicamente cuando el valor necesite reasignarse.",
+              "Usar const para variables globales y let dentro de comentarios."
+            ],
+            answer: 2,
+            explanation: "La regla práctica es usar const por defecto para evitar cambios accidentales y usar let solo cuando el valor de la variable vaya a reasignarse."
+          },
+          {
+            id: 5,
+            topic: "Variables (let, const, var)",
+            type: "boolean",
+            prompt: "Verdadero o falso: En JavaScript, las variables <code>edad</code> y <code>Edad</code> hacen referencia exactamente a la misma variable.",
+            options: ["Verdadero", "Falso"],
+            answer: 1,
+            explanation: "Falso. JavaScript distingue entre mayúsculas y minúsculas (case-sensitive), por lo que edad y Edad son dos variables distintas."
+          },
+          {
+            id: 6,
+            topic: "Variables (let, const, var)",
+            type: "choice",
+            prompt: "¿Cuál de los siguientes nombres de variable NO es válido en JavaScript?",
+            options: ["precioTotal", "_contador", "2doLugar", "$descuento"],
+            answer: 2,
+            explanation: "Los nombres de variables pueden contener letras, números, _ y $, pero nunca pueden comenzar con un número (2doLugar es inválido)."
+          },
+          {
+            id: 7,
+            topic: "Tipos de datos y typeof",
+            type: "choice",
+            prompt: "¿Qué resultado se imprime en consola al ejecutar el siguiente código?",
+            code: "let direccion;\nconsole.log(typeof direccion);",
+            options: ["\"null\"", "\"undefined\"", "\"string\"", "\"object\""],
+            answer: 1,
+            explanation: "Una variable declarada con let sin asignarle valor tiene el valor undefined, y typeof devuelve la cadena \"undefined\"."
+          },
+          {
+            id: 8,
+            topic: "Tipos de datos y typeof",
+            type: "short",
+            prompt: "¿Qué valor exacto devuelve <code>typeof true</code>? (escríbelo sin comillas)",
+            acceptedAnswers: ["boolean"],
+            placeholder: "Ej: number",
+            explanation: "true y false pertenecen al tipo de dato lógico o booleano, por lo que typeof true devuelve \"boolean\"."
+          },
+          {
+            id: 9,
+            topic: "Tipos de datos y typeof",
+            type: "choice",
+            prompt: "¿Cuál es la diferencia principal entre <code>undefined</code> y <code>null</code>?",
+            options: [
+              "No hay diferencia, son sinónimos exactos.",
+              "undefined es para números y null es para textos.",
+              "undefined indica una variable declarada sin valor asignado; null representa una ausencia intencional de valor.",
+              "null genera un TypeError automáticamente al declararse."
+            ],
+            answer: 2,
+            explanation: "undefined aparece cuando declaras una variable sin valor (let x;), mientras que null se asigna intencionalmente para indicar que no hay valor (let seleccion = null;)."
+          },
+          {
+            id: 10,
+            topic: "Strings y Template Literals",
+            type: "choice",
+            prompt: "¿Cuál es la sintaxis correcta de un <em>template literal</em> para insertar las variables <code>producto</code> y <code>precio</code>?",
+            options: [
+              "\"El ${producto} cuesta $${precio}\"",
+              "'El #{producto} cuesta $#{precio}'",
+              "`El ${producto} cuesta $${precio}`",
+              "`El $(producto) cuesta $$(precio)`"
+            ],
+            answer: 2,
+            explanation: "Los template literals usan comillas invertidas (backticks `) e interpolan expresiones o variables con ${...}."
+          },
+          {
+            id: 11,
+            topic: "Strings y Template Literals",
+            type: "choice",
+            prompt: "¿Qué devuelve el siguiente bloque de código?",
+            code: "const frase = \"  JavaScript  \";\nconsole.log(frase.trim().toUpperCase());",
+            options: ["\"  JAVASCRIPT  \"", "\"JAVASCRIPT\"", "\"javascript\"", "10"],
+            answer: 1,
+            explanation: "trim() elimina los espacios al inicio y al final (\"JavaScript\") y toUpperCase() convierte todo a mayúsculas (\"JAVASCRIPT\")."
+          },
+          {
+            id: 12,
+            topic: "Conversión de tipos",
+            type: "choice",
+            prompt: "¿Qué resultado produce la expresión <code>\"5\" + 3</code> en JavaScript y por qué?",
+            options: [
+              "8, porque JavaScript convierte automáticamente todos los textos a número.",
+              "\"53\", porque al haber un string con el operador +, JavaScript concatena ambos valores como texto.",
+              "NaN, porque no se puede combinar texto y número.",
+              "Lanza un TypeError en la consola."
+            ],
+            answer: 1,
+            explanation: "Cuando uno de los operandos es string, el operador + realiza una concatenación de texto en lugar de una suma matemática, dando \"53\"."
+          },
+          {
+            id: 13,
+            topic: "Conversión de tipos",
+            type: "choice",
+            prompt: "¿Qué valor imprime <code>console.log(Number(\"hola\"));</code>?",
+            options: ["0", "undefined", "NaN", "\"hola\""],
+            answer: 2,
+            explanation: "Number(\"hola\") intenta convertir un texto no numérico a número y devuelve NaN (Not a Number)."
+          },
+          {
+            id: 14,
+            topic: "Conversión de tipos",
+            type: "short",
+            prompt: "Completa el código usando la función correcta para convertir el texto a número y que el resultado sea <code>30</code>:",
+            code: "const valorTexto = \"25\";\nconst resultado = ______(valorTexto) + 5;",
+            acceptedAnswers: ["Number"],
+            caseSensitive: true,
+            placeholder: "Escribe el nombre de la función",
+            explanation: "La función Number(valorTexto) convierte el string \"25\" en el número 25, permitiendo sumarle 5 para obtener 30."
+          },
+          {
+            id: 15,
+            topic: "Errores comunes",
+            type: "choice",
+            prompt: "Si intentas ejecutar <code>nombreCurso = \"Otro\";</code> cuando <code>nombreCurso</code> fue declarada con <code>const</code>, ¿qué error muestra la consola?",
+            options: [
+              "Uncaught ReferenceError: nombreCurso is not defined",
+              "TypeError: Assignment to constant variable",
+              "SyntaxError: Unexpected token const",
+              "NaNError: Invalid constant"
+            ],
+            answer: 1,
+            explanation: "Reasignar una variable declarada con const lanza un TypeError: Assignment to constant variable."
+          }
+        ]
+      },
+
+      {
+        id: "clase-02",
+        badge: "Clase 2",
+        title: "Operadores, condicionales y ciclos",
+        subtitle: "Aritméticos y %, === vs ==, operadores lógicos, if/else, truthy/falsy, ternario, switch, for, while, break y continue.",
+        notionUrl: "https://necessary-tithonia-30a.notion.site/02-condicionales-y-ciclos-3f39ff1a253f81e8b469e820c0e5ee45",
+        notesTitle: "Resumen rápido: Clase 2 — Condicionales y ciclos",
+        notes: [
+          {
+            title: "1. Operadores aritméticos y comparación",
+            items: [
+              "Módulo (%): devuelve el residuo de la división (ej. 10 % 4 = 2; numero % 2 === 0 verifica si es par).",
+              "Usa siempre === y !== (compara valor y tipo) en lugar de == (convierte tipos antes de comparar)."
+            ]
+          },
+          {
+            title: "2. Lógicos y Truthy / Falsy",
+            items: [
+              "&& (AND): todas verdaderas. || (OR): al menos una verdadera. ! (NOT): invierte el booleano.",
+              "Valores falsy: false, 0, \"\", null, undefined y NaN. Todo lo demás es truthy."
+            ]
+          },
+          {
+            title: "3. Condicionales, Ternario y switch",
+            items: [
+              "if / else if / else ejecuta solo el primer bloque verdadero.",
+              "Ternario: condicion ? valorTrue : valorFalse.",
+              "switch compara una variable contra varios case; olvidar break hace que se ejecuten los casos siguientes."
+            ]
+          },
+          {
+            title: "4. Ciclos (for, while, break, continue)",
+            items: [
+              "for: ideal cuando sabes cuántas veces repetir. while: cuando depende de una condición sin número fijo.",
+              "continue salta a la siguiente iteración; break detiene el ciclo por completo."
+            ]
+          }
+        ],
+        questions: [
+          {
+            id: 1,
+            topic: "Operadores aritméticos",
+            type: "short",
+            prompt: "¿Qué valor numérico devuelve la expresión <code>10 % 4</code>? (escribe solo el número)",
+            acceptedAnswers: ["2"],
+            placeholder: "Ej: 0",
+            explanation: "El operador módulo (%) devuelve el residuo de la división entera: 10 dividido entre 4 da 2 y sobra 2."
+          },
+          {
+            id: 2,
+            topic: "Comparación (=== vs ==)",
+            type: "choice",
+            prompt: "¿Cuál es el resultado de comparar <code>5 == \"5\"</code> frente a <code>5 === \"5\"</code>?",
+            options: [
+              "Ambos devuelven true.",
+              "Ambos devuelven false.",
+              "5 == \"5\" devuelve true, mientras que 5 === \"5\" devuelve false.",
+              "5 == \"5\" lanza un error y 5 === \"5\" devuelve true."
+            ],
+            answer: 2,
+            explanation: "== convierte los tipos antes de comparar (\"5\" pasa a 5 y da true), mientras que === compara valor y tipo estrictamente (number vs string da false)."
+          },
+          {
+            id: 3,
+            topic: "Operadores lógicos",
+            type: "choice",
+            prompt: "¿Cuándo devuelve <code>true</code> una expresión que usa el operador lógico <code>&&</code> (AND)?",
+            options: [
+              "Cuando al menos una de las condiciones es verdadera.",
+              "Únicamente cuando todas las condiciones evaluadas son verdaderas.",
+              "Cuando ambas condiciones son falsas.",
+              "Solo cuando se compara un string con un número."
+            ],
+            answer: 1,
+            explanation: "El operador && exige que todas las condiciones sean verdaderas para devolver true; con || basta que al menos una sea verdadera."
+          },
+          {
+            id: 4,
+            topic: "Valores truthy y falsy",
+            type: "choice",
+            prompt: "¿Cuál de los siguientes grupos contiene ÚNICAMENTE valores considerados <em>falsy</em> en JavaScript?",
+            options: [
+              "false, 0, \"\"",
+              "\"0\", [], {}",
+              "null, \"false\", 1",
+              "undefined, \" \", -1"
+            ],
+            answer: 0,
+            explanation: "Los seis valores falsy son: false, 0, \"\" (texto vacío), null, undefined y NaN. Cadenas como \"0\" o \"false\" y arreglos/objetos vacíos son truthy."
+          },
+          {
+            id: 5,
+            topic: "Operador ternario",
+            type: "choice",
+            prompt: "¿Cuál es la forma correcta de reescribir este condicional usando el operador ternario?",
+            code: "if (stock > 0) {\n  estado = \"Disponible\";\n} else {\n  estado = \"Agotado\";\n}",
+            options: [
+              "const estado = stock > 0 : \"Disponible\" ? \"Agotado\";",
+              "const estado = stock > 0 ? \"Disponible\" : \"Agotado\";",
+              "const estado = ? stock > 0 \"Disponible\" : \"Agotado\";",
+              "const estado = (stock > 0) => \"Disponible\" : \"Agotado\";"
+            ],
+            answer: 1,
+            explanation: "La sintaxis del operador ternario es: condicion ? valorSiEsVerdadera : valorSiEsFalsa."
+          },
+          {
+            id: 6,
+            topic: "Condicional switch",
+            type: "choice",
+            prompt: "¿Qué ocurre si olvidas colocar la instrucción <code>break</code> al final de un <code>case</code> dentro de un <code>switch</code>?",
+            options: [
+              "JavaScript detiene el programa con un SyntaxError.",
+              "El switch ignora el caso coincidente y pasa directo al default.",
+              "Se siguen ejecutando los bloques de los casos siguientes hasta encontrar un break o el fin del switch.",
+              "El navegador repite el mismo case en un ciclo infinito."
+            ],
+            answer: 2,
+            explanation: "Sin break, la ejecución 'cae' hacia abajo (fall-through) y ejecuta varios casos seguidos aunque no coincidan."
+          },
+          {
+            id: 7,
+            topic: "Ciclos (for y while)",
+            type: "choice",
+            prompt: "¿En qué situación es más adecuado usar un ciclo <code>while</code> en lugar de un ciclo <code>for</code>?",
+            options: [
+              "Cuando sabes exactamente cuántas veces quieres repetir el bloque (por ejemplo, del 1 al 10).",
+              "Cuando la repetición depende de una condición y no conoces de antemano el número exacto de iteraciones.",
+              "Cuando quieres evitar el uso de llaves {}.",
+              "Únicamente para recorrer números pares."
+            ],
+            answer: 1,
+            explanation: "for es ideal cuando conoces el número de repeticiones (inicio, condición, actualización), y while cuando repites mientras se cumpla una condición sin saber cuántas veces ocurrirá."
+          },
+          {
+            id: 8,
+            topic: "break y continue",
+            type: "choice",
+            prompt: "¿Qué números imprime exactamente en consola el siguiente ciclo?",
+            code: "for (let i = 1; i <= 6; i++) {\n  if (i === 3) continue;\n  if (i === 6) break;\n  console.log(i);\n}",
+            options: [
+              "1, 2, 3, 4, 5",
+              "1, 2, 4, 5",
+              "1, 2, 4, 5, 6",
+              "1, 2"
+            ],
+            answer: 1,
+            explanation: "Cuando i es 3, continue salta esa iteración sin imprimir. Cuando i es 6, break detiene el ciclo por completo antes del console.log."
+          },
+          {
+            id: 9,
+            topic: "Operadores de asignación",
+            type: "choice",
+            prompt: "Si <code>let puntos = 10;</code> y luego ejecutas <code>puntos += 5;</code>, ¿qué valor queda en <code>puntos</code>?",
+            options: ["5", "10", "15", "\"105\""],
+            answer: 2,
+            explanation: "El operador abreviado += equivale a puntos = puntos + 5, por lo que el nuevo valor es 15."
+          },
+          {
+            id: 10,
+            topic: "Errores comunes",
+            type: "choice",
+            prompt: "¿Cuál es la causa principal de un ciclo infinito en un bucle <code>while</code>?",
+            options: [
+              "Usar === en la condición del while.",
+              "Olvidar actualizar la variable de control dentro del ciclo, haciendo que la condición nunca sea falsa.",
+              "Declarar la variable de control con let antes del ciclo.",
+              "Usar break dentro de un if."
+            ],
+            answer: 1,
+            explanation: "Si la variable que evalúa el while nunca cambia (por ejemplo olvidar i++), la condición permanece verdadera para siempre."
+          },
+          {
+            id: 11,
+            topic: "Errores comunes",
+            type: "boolean",
+            prompt: "Verdadero o falso: Escribir <code>if (edad = 18)</code> compara si <code>edad</code> es igual a <code>18</code>.",
+            options: ["Verdadero", "Falso"],
+            answer: 1,
+            explanation: "Falso. Un solo signo = asigna el valor 18 a la variable en lugar de compararlo. Para comparar debes usar ===."
+          },
+          {
+            id: 12,
+            topic: "Comparación (=== vs ==)",
+            type: "short",
+            prompt: "Si lees un dato de <code>prompt()</code> en la variable <code>entrada</code> (por ejemplo <code>\"18\"</code>), ¿qué función debes usar antes de compararlo con <code>=== 18</code>?",
+            acceptedAnswers: ["Number"],
+            caseSensitive: true,
+            placeholder: "Escribe la función",
+            explanation: "prompt() devuelve texto (\"18\"), y \"18\" === 18 es false. Debes convertirlo con Number(entrada) antes de comparar."
+          }
+        ]
+      },
+
+      {
+        id: "clase-03",
+        badge: "Clase 3",
+        title: "Funciones",
+        subtitle: "Declaración e invocación, parámetros vs argumentos, return vs console.log, funciones flecha, scope y callbacks.",
+        notionUrl: "https://necessary-tithonia-30a.notion.site/03-funciones-3f39ff1a253f81e6b278dec8f0b64e87",
+        notesTitle: "Resumen rápido: Clase 3 — Funciones",
+        notes: [
+          {
+            title: "1. Parámetros, Argumentos y Return",
+            items: [
+              "Parámetros: variables en la definición. Argumentos: valores reales al llamar la función.",
+              "return entrega un resultado reutilizable y detiene la función. console.log() solo imprime y retorna undefined."
+            ]
+          },
+          {
+            title: "2. Funciones Anónimas y Flecha (=>)",
+            items: [
+              "Anónimas/flecha guardadas en const no tienen hoisting (deben declararse antes de llamarse).",
+              "Retorno implícito: en una línea sin llaves {} retorna automáticamente (ej. n => n * 2). Si usas {}, debes escribir return."
+            ]
+          },
+          {
+            title: "3. Scope (Alcance)",
+            items: [
+              "Global: accesible en todo el archivo. Local: solo dentro de la función. De bloque: let/const dentro de {}."
+            ]
+          },
+          {
+            title: "4. Callbacks y Errores comunes",
+            items: [
+              "Un callback es una función pasada como argumento a otra: se pasa la referencia (fn), no la llamada (fn()).",
+              "Errores típicos: olvidar los () al invocar, olvidar return, o escribir código después de return."
+            ]
+          }
+        ],
+        questions: [
+          {
+            id: 1,
+            topic: "Parámetros y argumentos",
+            type: "choice",
+            prompt: "¿Cuál es la diferencia entre un <strong>parámetro</strong> y un <strong>argumento</strong>?",
+            options: [
+              "Son exactamente lo mismo, solo cambia el nombre según el navegador.",
+              "El parámetro es la variable en la definición de la función; el argumento es el valor real que se envía al llamarla.",
+              "El parámetro solo se usa en funciones flecha y el argumento en funciones tradicionales.",
+              "El argumento siempre debe ser un número."
+            ],
+            answer: 1,
+            explanation: "En function saludar(nombre), 'nombre' es el parámetro; al llamarla con saludar(\"Ana\"), \"Ana\" es el argumento."
+          },
+          {
+            id: 2,
+            topic: "Valor de retorno (return)",
+            type: "choice",
+            prompt: "¿Qué valor devuelve una función cuando no tiene instrucción <code>return</code> (o solo tiene <code>console.log()</code>)?",
+            options: ["null", "0", "undefined", "false"],
+            answer: 2,
+            explanation: "Si una función no ejecuta return, JavaScript devuelve undefined por defecto. console.log solo imprime en consola, no retorna valores."
+          },
+          {
+            id: 3,
+            topic: "Valor de retorno (return)",
+            type: "choice",
+            prompt: "¿Qué sucede con las líneas de código escritas inmediatamente después de un <code>return</code> dentro del mismo bloque?",
+            options: [
+              "Se ejecutan después de que termina el programa.",
+              "No se ejecutan nunca porque return finaliza la función de inmediato.",
+              "Se ejecutan dos veces.",
+              "Generan un TypeError automático."
+            ],
+            answer: 1,
+            explanation: "La instrucción return entrega el valor y termina la ejecución de la función en ese punto (lo que permite también hacer retornos anticipados)."
+          },
+          {
+            id: 4,
+            topic: "Funciones flecha",
+            type: "choice",
+            prompt: "¿Qué devuelve la siguiente función flecha al llamarla con <code>multiplicar(3, 4)</code>?",
+            code: "const multiplicar = (a, b) => { a * b; };\nconsole.log(multiplicar(3, 4));",
+            options: ["12", "undefined", "NaN", "7"],
+            answer: 1,
+            explanation: "Al usar llaves {} en una función flecha, se desactiva el retorno implícito. Como no se escribió la palabra return, devuelve undefined."
+          },
+          {
+            id: 5,
+            topic: "Funciones flecha",
+            type: "choice",
+            prompt: "¿Cuál de las siguientes opciones equivale correctamente a <code>function cubo(n) { return n * n * n; }</code> usando retorno implícito?",
+            options: [
+              "const cubo = n => n * n * n;",
+              "const cubo = n => { n * n * n };",
+              "const cubo(n) => n * n * n;",
+              "let cubo => (n) { return n * n * n; };"
+            ],
+            answer: 0,
+            explanation: "Una función flecha con un parámetro y una sola expresión sin llaves {} retorna el resultado implícitamente: const cubo = n => n * n * n;."
+          },
+          {
+            id: 6,
+            topic: "Parámetros por defecto",
+            type: "choice",
+            prompt: "¿Qué imprime en consola el siguiente código?",
+            code: "function saludar(nombre = \"invitado\") {\n  return `Hola, ${nombre}`;\n}\nconsole.log(saludar());",
+            options: [
+              "\"Hola, undefined\"",
+              "\"Hola, invitado\"",
+              "\"Hola, \"",
+              "Lanza un ReferenceError"
+            ],
+            answer: 1,
+            explanation: "Como no se envió argumento al llamar saludar(), el parámetro toma su valor por defecto \"invitado\"."
+          },
+          {
+            id: 7,
+            topic: "Alcance (scope)",
+            type: "choice",
+            prompt: "¿Qué ocurre si declaras <code>const mensaje = \"Hola\";</code> dentro de una función e intentas hacer <code>console.log(mensaje)</code> fuera de ella?",
+            options: [
+              "Imprime \"Hola\" normalmente.",
+              "Imprime undefined.",
+              "Lanza un ReferenceError porque mensaje tiene alcance local a la función.",
+              "Convierte la variable en global."
+            ],
+            answer: 2,
+            explanation: "Las variables declaradas dentro de una función tienen alcance local (scope local) y no existen fuera de ella."
+          },
+          {
+            id: 8,
+            topic: "Callbacks",
+            type: "choice",
+            prompt: "¿Qué es un <em>callback</em> en JavaScript?",
+            options: [
+              "Un comentario multilínea al final de un archivo.",
+              "Una función que se pasa como argumento a otra función para que esta la ejecute.",
+              "Un ciclo while que se llama a sí mismo sin parar.",
+              "Un método exclusivo de la consola del navegador."
+            ],
+            answer: 1,
+            explanation: "Un callback es una función pasada como argumento a otra función, como ocurre en procesarNumero(6, doble)."
+          },
+          {
+            id: 9,
+            topic: "Callbacks",
+            type: "choice",
+            prompt: "Al pasar una función como callback, ¿cuál es la diferencia entre escribir <code>saludar</code> y <code>saludar()</code>?",
+            options: [
+              "No hay diferencia.",
+              "saludar pasa la referencia de la función sin ejecutarla; saludar() la ejecuta inmediatamente en ese instante.",
+              "saludar() es más rápido pero solo funciona con const.",
+              "saludar sin paréntesis borra la función."
+            ],
+            answer: 1,
+            explanation: "Al pasar un callback debes enviar la referencia (saludar). Si pones paréntesis (saludar()), se ejecuta de inmediato y se pasa su valor de retorno en vez de la función."
+          },
+          {
+            id: 10,
+            topic: "Funciones anónimas vs declaradas",
+            type: "boolean",
+            prompt: "Verdadero o falso: Una función anónima o flecha guardada en una constante (<code>const f = () => {}</code>) puede llamarse antes de la línea donde fue declarada.",
+            options: ["Verdadero", "Falso"],
+            answer: 1,
+            explanation: "Falso. Las funciones guardadas en variables/constantes no tienen hoisting como las declaraciones tradicionales (function f() {}), por lo que deben definirse antes de llamarse."
+          },
+          {
+            id: 11,
+            topic: "Errores comunes",
+            type: "choice",
+            prompt: "¿Qué devuelve <code>sumar(5)</code> si la función es <code>const sumar = (a, b) => a + b;</code>?",
+            options: ["5", "0", "NaN", "\"5undefined\""],
+            answer: 2,
+            explanation: "El segundo parámetro b queda como undefined. Sumar 5 + undefined produce NaN (Not a Number)."
+          },
+          {
+            id: 12,
+            topic: "Callbacks",
+            type: "short",
+            prompt: "¿Qué número imprime en consola el siguiente código?",
+            code: "const doble = n => n * 2;\nfunction procesar(num, op) { return op(num); }\nconsole.log(procesar(6, doble));",
+            acceptedAnswers: ["12"],
+            placeholder: "Escribe el número",
+            explanation: "procesar recibe 6 y la función doble, y ejecuta doble(6), lo que retorna 12."
+          }
+        ]
+      },
+
+      {
+        id: "clase-04",
+        badge: "Clase 4",
+        title: "Arreglos (arrays) y sus métodos",
+        subtitle: "Índices, push/pop/shift/unshift/splice, includes/indexOf, for...of, forEach, map, filter, find, reduce, sort y spread.",
+        notionUrl: "https://necessary-tithonia-30a.notion.site/04-arreglos-3f39ff1a253f81878ef1d2c283e3abf4",
+        notesTitle: "Resumen rápido: Clase 4 — Arreglos",
+        notes: [
+          {
+            title: "1. Índices y Modificación directa",
+            items: [
+              "El primer índice es 0. El último elemento es arreglo[arreglo.length - 1].",
+              "Modifican el original: push() (final), pop() (quita último), unshift() (inicio), shift() (quita primero), splice(pos, cant), sort()."
+            ]
+          },
+          {
+            title: "2. Búsqueda y Recorrido",
+            items: [
+              "includes(val) devuelve true/false. indexOf(val) devuelve el índice o -1 si no existe.",
+              "Recorrer: for clásico (con índices), for...of (valores directos), forEach (callback sin retorno)."
+            ]
+          },
+          {
+            title: "3. Transformar y Filtrar (no mutan el original)",
+            items: [
+              "map(): nuevo arreglo con cada elemento transformado.",
+              "filter(): nuevo arreglo con los elementos que cumplen una condición.",
+              "find(): primer elemento que cumple o undefined. some() / every(): booleanos."
+            ]
+          },
+          {
+            title: "4. reduce, sort y Spread (...)",
+            items: [
+              "reduce((acc, val) => ..., valorInicial): acumula un solo valor (usar 0 para sumas).",
+              "sort((a, b) => a - b) para ordenar números correctamente. [...arr] crea una copia independiente."
+            ]
+          }
+        ],
+        questions: [
+          {
+            id: 1,
+            topic: "Fundamentos e índices",
+            type: "short",
+            prompt: "¿En qué índice se encuentra el primer elemento de cualquier arreglo en JavaScript?",
+            acceptedAnswers: ["0"],
+            placeholder: "Escribe el número",
+            explanation: "Los arreglos en JavaScript tienen índice basado en cero: el primer elemento siempre está en la posición 0."
+          },
+          {
+            id: 2,
+            topic: "Fundamentos e índices",
+            type: "choice",
+            prompt: "¿Cómo se obtiene el último elemento de un arreglo llamado <code>lista</code> sin conocer su longitud de antemano?",
+            options: [
+              "lista[lista.length]",
+              "lista[lista.length - 1]",
+              "lista.last()",
+              "lista[-1]"
+            ],
+            answer: 1,
+            explanation: "Como los índices empiezan en 0, el último elemento siempre está en la posición lista.length - 1."
+          },
+          {
+            id: 3,
+            topic: "Agregar y eliminar",
+            type: "choice",
+            prompt: "¿Qué método agrega un elemento al <strong>final</strong> de un arreglo y modifica el arreglo original?",
+            options: ["unshift()", "pop()", "push()", "map()"],
+            answer: 2,
+            explanation: "push() añade al final, unshift() añade al inicio, pop() quita del final y shift() quita del inicio."
+          },
+          {
+            id: 4,
+            topic: "Buscar elementos",
+            type: "choice",
+            prompt: "¿Qué devuelve <code>[\"a\", \"b\", \"c\"].indexOf(\"z\")</code> cuando el elemento no existe en el arreglo?",
+            options: ["undefined", "false", "-1", "null"],
+            answer: 2,
+            explanation: "indexOf() devuelve la posición del elemento si lo encuentra, o -1 si no existe en el arreglo."
+          },
+          {
+            id: 5,
+            topic: "Transformar y filtrar",
+            type: "choice",
+            prompt: "¿Cuál es la diferencia principal entre <code>map()</code> y <code>filter()</code>?",
+            options: [
+              "map() modifica el arreglo original y filter() no.",
+              "map() devuelve un nuevo arreglo de la misma longitud transformando cada elemento; filter() devuelve un nuevo arreglo solo con los elementos que cumplen una condición.",
+              "filter() solo sirve para números y map() para textos.",
+              "No hay diferencia, ambos devuelven un booleano."
+            ],
+            answer: 1,
+            explanation: "map() transforma cada elemento uno a uno (misma cantidad de elementos), mientras que filter() selecciona únicamente los que pasan una prueba booleana."
+          },
+          {
+            id: 6,
+            topic: "Transformar y filtrar",
+            type: "choice",
+            prompt: "¿Qué devuelve el método <code>find()</code> si ningún elemento del arreglo cumple la condición?",
+            options: ["[] (arreglo vacío)", "-1", "undefined", "false"],
+            answer: 2,
+            explanation: "find() retorna el primer elemento que cumple la condición, o undefined si ninguno la cumple."
+          },
+          {
+            id: 7,
+            topic: "Recorrido (forEach vs map)",
+            type: "choice",
+            prompt: "¿Por qué es un error común escribir <code>const dobles = nums.forEach(n => n * 2);</code>?",
+            options: [
+              "Porque forEach no recibe funciones flecha.",
+              "Porque forEach no devuelve un nuevo arreglo (retorna undefined); para transformar se debe usar map().",
+              "Porque forEach solo recorre objetos.",
+              "Porque forEach ordena el arreglo al revés."
+            ],
+            answer: 1,
+            explanation: "forEach sirve para ejecutar una acción por cada elemento, pero siempre devuelve undefined. Cuando necesitas un nuevo arreglo transformado, usa map()."
+          },
+          {
+            id: 8,
+            topic: "Transformar y filtrar",
+            type: "choice",
+            prompt: "¿Por qué <code>precios.map(p => { p * 1.19; })</code> devuelve <code>[undefined, undefined, ...]</code>?",
+            options: [
+              "Porque no se pueden multiplicar decimales dentro de map.",
+              "Porque se usaron llaves {} en la función flecha sin escribir return.",
+              "Porque precios debe declararse con let.",
+              "Porque map() no funciona con arreglos de números."
+            ],
+            answer: 1,
+            explanation: "Con llaves {} debes escribir return p * 1.19; explícitamente, o quitar las llaves para usar retorno implícito."
+          },
+          {
+            id: 9,
+            topic: "reduce y sort",
+            type: "choice",
+            prompt: "Al usar <code>reduce()</code> para sumar los elementos de un arreglo numérico, ¿qué valor inicial se recomienda pasar como segundo argumento?",
+            code: "const total = precios.reduce((acc, val) => acc + val, ___);",
+            options: ["1", "0", "undefined", "[]"],
+            answer: 1,
+            explanation: "Para sumar valores se recomienda pasar 0 como valor inicial del acumulador, evitando errores si el arreglo está vacío."
+          },
+          {
+            id: 10,
+            topic: "reduce y sort",
+            type: "choice",
+            prompt: "Si tienes <code>const nums = [1, 10, 5];</code> y llamas <code>nums.sort()</code> sin argumentos, los ordena como <code>[1, 10, 5]</code>. ¿Cómo se ordenan números de menor a mayor?",
+            options: [
+              "nums.sort((a, b) => a - b)",
+              "nums.sort(Number)",
+              "nums.sort(\"asc\")",
+              "nums.sort(true)"
+            ],
+            answer: 0,
+            explanation: "Por defecto sort() ordena alfabéticamente como texto. Para ordenar números de menor a mayor se pasa la función comparadora (a, b) => a - b."
+          },
+          {
+            id: 11,
+            topic: "Operador spread (...)",
+            type: "choice",
+            prompt: "¿Para qué sirve escribir <code>const copia = [...precios];</code>?",
+            options: [
+              "Para vaciar el arreglo precios.",
+              "Para crear una copia independiente del arreglo precios (o combinar arreglos).",
+              "Para convertir el arreglo en un texto separado por comas.",
+              "Para sumar todos los elementos automáticamente."
+            ],
+            answer: 1,
+            explanation: "El operador spread (...) expande los elementos dentro de un nuevo arreglo, permitiendo copiarlo sin compartir la misma referencia o unir varios arreglos."
+          },
+          {
+            id: 12,
+            topic: "Métodos some y every",
+            type: "boolean",
+            prompt: "Verdadero o falso: El método <code>some()</code> devuelve <code>true</code> si al menos un elemento del arreglo cumple la condición.",
+            options: ["Verdadero", "Falso"],
+            answer: 0,
+            explanation: "Verdadero. some() verifica si al menos un elemento cumple, mientras que every() exige que todos la cumplan."
+          }
+        ]
+      },
+
+      {
+        id: "clase-05",
+        badge: "Clase 5",
+        title: "Objetos y JSON",
+        subtitle: "Notación punto vs corchetes, encadenamiento opcional (?.), this en métodos, desestructuración, spread vs referencia y JSON.",
+        notionUrl: "https://necessary-tithonia-30a.notion.site/05-objetos-y-json-3f39ff1a253f81e0ac5adf467944a1a6",
+        notesTitle: "Resumen rápido: Clase 5 — Objetos y JSON",
+        notes: [
+          {
+            title: "1. Acceso y Encadenamiento opcional (?.)",
+            items: [
+              "Usa punto (obj.nombre) para claves fijas y corchetes (obj[clave]) cuando la clave está en una variable o tiene espacios.",
+              "obj.direccion?.ciudad devuelve undefined en vez de lanzar error si direccion no existe."
+            ]
+          },
+          {
+            title: "2. Métodos, this y Recorrido",
+            items: [
+              "Dentro de métodos usa sintaxis metodo() {} con this. No uses funciones flecha como métodos porque this no apunta al objeto.",
+              "Object.keys(obj), Object.values(obj), Object.entries(obj) devuelven arreglos para recorrer."
+            ]
+          },
+          {
+            title: "3. Desestructuración y Referencia vs Copia",
+            items: [
+              "const { precio, stock } = producto; extrae propiedades a variables.",
+              "const b = a copia la referencia (modificar b cambia a). Usa const b = { ...a } para copiar."
+            ]
+          },
+          {
+            title: "4. JSON",
+            items: [
+              "Texto estándar: claves y strings con comillas dobles; no admite funciones, undefined ni comentarios.",
+              "JSON.stringify(obj) convierte objeto a texto JSON. JSON.parse(texto) convierte texto JSON a objeto."
+            ]
+          }
+        ],
+        questions: [
+          {
+            id: 1,
+            topic: "Acceso a propiedades",
+            type: "choice",
+            prompt: "¿Cuándo es necesario usar la notación de corchetes (<code>obj[clave]</code>) en lugar de la notación de punto (<code>obj.clave</code>)?",
+            options: [
+              "Cuando el objeto tiene más de tres propiedades.",
+              "Cuando el nombre de la propiedad está guardado en una variable o contiene espacios/caracteres especiales.",
+              "Siempre que el valor sea un número.",
+              "Solo cuando el objeto está dentro de un archivo JSON."
+            ],
+            answer: 1,
+            explanation: "Con punto (obj.prop) JavaScript busca literalmente la clave 'prop'; con corchetes (obj[variable]) evalúa el contenido de la variable."
+          },
+          {
+            id: 2,
+            topic: "Encadenamiento opcional (?.)",
+            type: "choice",
+            prompt: "¿Qué hace el operador de encadenamiento opcional <code>?.</code> en <code>usuario.direccion?.ciudad</code>?",
+            options: [
+              "Crea la propiedad direccion automáticamente si no existe.",
+              "Evita un error en tiempo de ejecución devolviendo undefined si direccion es null o undefined.",
+              "Convierte ciudad en booleano.",
+              "Elimina la propiedad ciudad del objeto."
+            ],
+            answer: 1,
+            explanation: "Sin ?., acceder a una propiedad de undefined lanza 'Cannot read properties of undefined'. Con ?., simplemente devuelve undefined de forma segura."
+          },
+          {
+            id: 3,
+            topic: "Desestructuración",
+            type: "choice",
+            prompt: "¿Cuál es la sintaxis correcta para extraer <code>precio</code> y <code>stock</code> del objeto <code>producto</code> usando desestructuración?",
+            options: [
+              "const [precio, stock] = producto;",
+              "const { precio, stock } = producto;",
+              "const producto = { precio, stock };",
+              "let { precio; stock } = producto;"
+            ],
+            answer: 1,
+            explanation: "La desestructuración de objetos usa llaves {} con los nombres de las propiedades a la izquierda del =."
+          },
+          {
+            id: 4,
+            topic: "Referencia vs copia",
+            type: "choice",
+            prompt: "Si escribes <code>const a = { x: 10 }; const b = a; b.x = 99;</code>, ¿qué valor tiene <code>a.x</code> y por qué?",
+            options: [
+              "10, porque const protege el objeto original contra cambios.",
+              "99, porque asignar b = a copia la referencia en memoria y ambos apuntan al mismo objeto.",
+              "undefined, porque se reasignó b.",
+              "Lanza un TypeError."
+            ],
+            answer: 1,
+            explanation: "Los objetos se asignan por referencia. Para hacer una copia independiente y evitar modificar el original, se usa spread: const b = { ...a };."
+          },
+          {
+            id: 5,
+            topic: "Métodos y this",
+            type: "choice",
+            prompt: "¿Por qué falla <code>this.saldo</code> si defines un método de un objeto usando una función flecha (<code>depositar: (v) => { this.saldo += v; }</code>)?",
+            options: [
+              "Porque las funciones flecha no tienen su propio this vinculado al objeto.",
+              "Porque this solo funciona fuera de los objetos.",
+              "Porque falta usar var en vez de const.",
+              "Porque += no funciona con propiedades de objetos."
+            ],
+            answer: 0,
+            explanation: "Las funciones flecha no enlazan su propio this al objeto; para métodos que usen this debes usar la sintaxis depositar(v) {} o function(v) {}."
+          },
+          {
+            id: 6,
+            topic: "Modificar y recorrer objetos",
+            type: "choice",
+            prompt: "¿Qué método devuelve un arreglo con todas las claves (nombres de propiedades) de un objeto?",
+            options: ["Object.values(obj)", "Object.keys(obj)", "obj.keys()", "Array.from(obj)"],
+            answer: 1,
+            explanation: "Object.keys(obj) devuelve las claves, Object.values(obj) los valores y Object.entries(obj) pares [clave, valor]."
+          },
+          {
+            id: 7,
+            topic: "Modificar y recorrer objetos",
+            type: "short",
+            prompt: "¿Qué palabra clave se usa para eliminar una propiedad de un objeto (por ejemplo, <code>______ usuario.edad;</code>)?",
+            acceptedAnswers: ["delete"],
+            placeholder: "Palabra clave",
+            explanation: "La palabra clave delete elimina una propiedad de un objeto: delete usuario.edad;."
+          },
+          {
+            id: 8,
+            topic: "JSON",
+            type: "choice",
+            prompt: "¿Qué método convierte un objeto de JavaScript en una cadena de texto en formato JSON?",
+            options: ["JSON.parse()", "JSON.stringify()", "JSON.toObject()", "Object.toJSON()"],
+            answer: 1,
+            explanation: "JSON.stringify(objeto) serializa un objeto a texto JSON, mientras que JSON.parse(texto) convierte texto JSON de vuelta a objeto."
+          },
+          {
+            id: 9,
+            topic: "JSON",
+            type: "choice",
+            prompt: "¿Cuál de los siguientes textos es un JSON válido?",
+            options: [
+              "{ nombre: \"Ana\", edad: 22 }",
+              "{ 'nombre': 'Ana', 'edad': 22 }",
+              "{\"nombre\": \"Ana\", \"edad\": 22}",
+              "{\"nombre\": \"Ana\", \"saludar\": function() {}}"
+            ],
+            answer: 2,
+            explanation: "En JSON las claves y las cadenas de texto deben ir siempre entre comillas dobles, y no se permiten funciones, undefined ni comentarios."
+          },
+          {
+            id: 10,
+            topic: "JSON",
+            type: "boolean",
+            prompt: "Verdadero o falso: Un archivo o cadena JSON puede contener comentarios usando <code>//</code> y propiedades con valor <code>undefined</code>.",
+            options: ["Verdadero", "Falso"],
+            answer: 1,
+            explanation: "Falso. El formato JSON estricto no admite comentarios, funciones ni valores undefined."
+          },
+          {
+            id: 11,
+            topic: "Errores comunes",
+            type: "choice",
+            prompt: "¿Qué error ocurre cuando pasas un texto mal formado (por ejemplo con comillas simples) a <code>JSON.parse()</code>?",
+            options: [
+              "Devuelve null silenciosamente.",
+              "Lanza un SyntaxError porque el texto no es JSON válido.",
+              "Lo corrige automáticamente.",
+              "Devuelve un arreglo vacío."
+            ],
+            answer: 1,
+            explanation: "JSON.parse() lanza un error de sintaxis si la cadena no cumple estrictamente con la estructura JSON (comillas dobles, sin comas finales, etc.)."
+          },
+          {
+            id: 12,
+            topic: "Arreglos de objetos",
+            type: "choice",
+            prompt: "Dado <code>const usuarios = [{ nombre: \"Ana\", edad: 20 }, { nombre: \"Luis\", edad: 25 }];</code>, ¿cómo accedes al nombre del segundo usuario?",
+            options: [
+              "usuarios.nombre[1]",
+              "usuarios[1].nombre",
+              "usuarios[2].nombre",
+              "usuarios.1.nombre"
+            ],
+            answer: 1,
+            explanation: "Primero accedes al segundo elemento del arreglo (índice 1) con usuarios[1] y luego a su propiedad .nombre."
+          }
+        ]
+      },
+
+      {
+        id: "clase-06",
+        badge: "Clase 6",
+        title: "El DOM (Document Object Model)",
+        subtitle: "querySelector vs querySelectorAll, textContent vs innerHTML, atributos data-*, classList, createElement, append, remove y closest.",
+        notionUrl: "https://necessary-tithonia-30a.notion.site/06-dom-3f39ff1a253f8111ac27e17ed1f75627",
+        notesTitle: "Resumen rápido: Clase 6 — El DOM",
+        notes: [
+          {
+            title: "1. Seleccionar elementos",
+            items: [
+              "querySelector(\"#id\" o \".clase\"): primer elemento que coincide o null si no existe.",
+              "querySelectorAll(\".item\"): todos los elementos en un NodeList (se recorre con forEach).",
+              "getElementById(\"id\"): busca por ID sin escribir #."
+            ]
+          },
+          {
+            title: "2. Contenido y Atributos",
+            items: [
+              "textContent: cambia texto plano seguro. innerHTML: interpreta etiquetas HTML (riesgo XSS si viene de usuarios).",
+              "Atributos data-* (ej. data-id=\"5\") se leen desde JS con elemento.dataset.id."
+            ]
+          },
+          {
+            title: "3. Clases y Estilos",
+            items: [
+              "Prefiere classList (add, remove, toggle, contains) sobre style directo.",
+              "En style, propiedades CSS con guion van en camelCase (ej. backgroundColor, no background-color)."
+            ]
+          },
+          {
+            title: "4. Crear, Insertar, Eliminar y Navegar",
+            items: [
+              "3 pasos: 1) document.createElement(\"li\"), 2) configurar texto/clases, 3) padre.append(li).",
+              "Para eliminar: elemento.remove(). Para buscar un ancestro: elemento.closest(\".tarjeta\")."
+            ]
+          }
+        ],
+        questions: [
+          {
+            id: 1,
+            topic: "Seleccionar elementos",
+            type: "choice",
+            prompt: "¿Qué devuelve <code>document.querySelector(\"#no-existe\")</code> si ningún elemento del HTML coincide con el selector?",
+            options: ["undefined", "[]", "null", "false"],
+            answer: 2,
+            explanation: "querySelector devuelve el primer elemento que coincide o null si no encuentra ninguno (lo que suele causar 'Cannot read properties of null' si intentas modificarlo)."
+          },
+          {
+            id: 2,
+            topic: "Seleccionar elementos",
+            type: "choice",
+            prompt: "¿Cuál es la diferencia entre <code>querySelector()</code> y <code>querySelectorAll()</code>?",
+            options: [
+              "querySelector solo busca por ID y querySelectorAll solo por etiqueta.",
+              "querySelector devuelve únicamente el primer elemento coincidente; querySelectorAll devuelve todos los elementos coincidentes en un NodeList.",
+              "querySelectorAll no acepta selectores CSS.",
+              "querySelector devuelve un arreglo y querySelectorAll un string."
+            ],
+            answer: 1,
+            explanation: "querySelector retorna un único elemento (o null), mientras que querySelectorAll retorna una lista (NodeList) con todas las coincidencias, sobre la cual sí funciona forEach()."
+          },
+          {
+            id: 3,
+            topic: "Seleccionar elementos",
+            type: "boolean",
+            prompt: "Verdadero o falso: Al usar <code>document.getElementById(\"titulo\")</code> debes incluir el símbolo <code>#</code> antes del nombre del ID.",
+            options: ["Verdadero", "Falso"],
+            answer: 1,
+            explanation: "Falso. getElementById recibe solo el nombre del ID (\"titulo\"), a diferencia de querySelector donde sí se usa selector CSS (\"#titulo\")."
+          },
+          {
+            id: 4,
+            topic: "Contenido (textContent vs innerHTML)",
+            type: "choice",
+            prompt: "¿Cuál es la diferencia entre <code>textContent</code> e <code>innerHTML</code> y cuándo debes evitar <code>innerHTML</code>?",
+            options: [
+              "textContent solo lee y no escribe; innerHTML solo escribe.",
+              "textContent inserta texto plano de forma segura; innerHTML interpreta etiquetas HTML y no debe usarse con texto ingresado por usuarios (riesgo XSS).",
+              "innerHTML es más rápido para texto plano y textContent solo sirve para botones.",
+              "No hay diferencia práctica entre ambos."
+            ],
+            answer: 1,
+            explanation: "textContent trata todo como texto literal (si pones <b>Hola</b>, se ve literal), mientras que innerHTML renderiza HTML y es riesgoso si el contenido viene de un usuario."
+          },
+          {
+            id: 5,
+            topic: "Atributos data-*",
+            type: "choice",
+            prompt: "Si un botón tiene el atributo HTML <code>data-producto-id=\"42\"</code>, ¿cómo lo lees desde JavaScript?",
+            options: [
+              "boton.data.productoId",
+              "boton.dataset.productoId",
+              "boton.getAttribute(\"dataset-id\")",
+              "boton.idData"
+            ],
+            answer: 1,
+            explanation: "Los atributos data-* se leen a través de la propiedad .dataset (convirtiendo guiones a camelCase, por ejemplo dataset.productoId)."
+          },
+          {
+            id: 6,
+            topic: "Estilos y classList",
+            type: "choice",
+            prompt: "¿Por qué se recomienda usar <code>elemento.classList</code> en lugar de modificar <code>elemento.style</code> directamente?",
+            options: [
+              "Porque style está obsoleto en HTML5.",
+              "Porque classList permite alternar clases CSS limpias (add, remove, toggle) manteniendo los estilos separados en el CSS.",
+              "Porque style no permite cambiar colores.",
+              "Porque classList funciona sin vincular un archivo JS."
+            ],
+            answer: 1,
+            explanation: "Usar classList mantiene la separación de responsabilidades (estilos en CSS, lógica en JS) y facilita agregar, quitar o alternar estados visuales."
+          },
+          {
+            id: 7,
+            topic: "Estilos y classList",
+            type: "short",
+            prompt: "¿Cómo se escribe correctamente en JavaScript la propiedad CSS <code>background-color</code> dentro de <code>elemento.style</code>?",
+            acceptedAnswers: ["backgroundColor"],
+            caseSensitive: true,
+            placeholder: "Ej: fontSize",
+            explanation: "En JavaScript las propiedades de style con guion se escriben en camelCase: elemento.style.backgroundColor."
+          },
+          {
+            id: 8,
+            topic: "Crear e insertar elementos",
+            type: "choice",
+            prompt: "¿Cuáles son los tres pasos para crear e insertar un nuevo elemento <code>&lt;li&gt;</code> dentro de una lista existente?",
+            options: [
+              "1) document.createElement(\"li\"), 2) configurar texto/clases, 3) lista.append(li).",
+              "1) lista.append(\"li\"), 2) document.createElement(\"li\"), 3) li.remove().",
+              "1) document.querySelector(\"li\"), 2) li.textContent, 3) lista.push(li).",
+              "1) new Element(\"li\"), 2) li.innerText, 3) document.write(li)."
+            ],
+            answer: 0,
+            explanation: "Primero creas el nodo en memoria con createElement, luego le asignas contenido/clases y finalmente lo insertas en el DOM con append() o prepend()."
+          },
+          {
+            id: 9,
+            topic: "Eliminar elementos",
+            type: "choice",
+            prompt: "Si ya tienes la referencia <code>const tarjeta = document.querySelector(\".tarjeta\");</code>, ¿cómo la eliminas del DOM?",
+            options: ["tarjeta.delete()", "tarjeta.remove()", "document.pop(tarjeta)", "tarjeta.hide()"],
+            answer: 1,
+            explanation: "El método moderno para eliminar un elemento del DOM directamente es elemento.remove()."
+          },
+          {
+            id: 10,
+            topic: "Errores comunes",
+            type: "choice",
+            prompt: "Al volver a renderizar una lista desde un arreglo, los elementos anteriores se duplican uno tras otro. ¿Qué paso faltó antes del ciclo?",
+            options: [
+              "Faltó usar defer en el HTML.",
+              "Faltó limpiar el contenedor antes de volver a llenarlo (contenedor.innerHTML = \"\").",
+              "Faltó usar getElementById en vez de querySelector.",
+              "Faltó convertir el arreglo a JSON."
+            ],
+            answer: 1,
+            explanation: "Si no limpias el contenedor con contenedor.innerHTML = \"\" antes de renderizar la lista actualizada, append() seguirá agregando elementos debajo de los anteriores."
+          },
+          {
+            id: 11,
+            topic: "Navegar entre elementos",
+            type: "choice",
+            prompt: "¿Qué método busca el ancestro (elemento padre o superior) más cercano que coincida con un selector CSS?",
+            options: ["parentNode()", "closest(\"selector\")", "querySelector(\"selector\")", "firstElementChild"],
+            answer: 1,
+            explanation: "elemento.closest(\"selector\") sube por el árbol del DOM desde el elemento actual hasta encontrar el ancestro que coincida con el selector."
+          },
+          {
+            id: 12,
+            topic: "Errores comunes",
+            type: "choice",
+            prompt: "Tienes <code>&lt;script src=\"app.js\"&gt;&lt;/script&gt;</code> en el <code>&lt;head&gt;</code> sin <code>defer</code> y la consola dice <code>Cannot read properties of null</code> al buscar un botón. ¿Por qué ocurre?",
+            options: [
+              "Porque el botón no tiene clase CSS.",
+              "Porque el script se ejecutó antes de que el navegador construyera el HTML del body y querySelector devolvió null.",
+              "Porque los botones no existen en el DOM.",
+              "Porque falta usar var en vez de const."
+            ],
+            answer: 1,
+            explanation: "Sin defer, el script en el head se ejecuta antes de que exista el body, por lo que querySelector no encuentra el botón y retorna null."
+          }
+        ]
+      },
+
+      {
+        id: "clase-07",
+        badge: "Clase 7",
+        title: "Eventos en el DOM",
+        subtitle: "addEventListener vs onclick, objeto event (e.target, e.key), input vs change, submit y preventDefault, delegación de eventos.",
+        notionUrl: "https://necessary-tithonia-30a.notion.site/07-eventos-3f39ff1a253f81ce8fc4cbddb3b9aefc",
+        notesTitle: "Resumen rápido: Clase 7 — Eventos",
+        notes: [
+          {
+            title: "1. addEventListener vs onclick",
+            items: [
+              "elemento.addEventListener(\"click\", manejador) separa HTML de JS y permite múltiples escuchadores.",
+              "Pasa la referencia (miFuncion), NO la llamada (miFuncion()), o se ejecutará al cargar la página."
+            ]
+          },
+          {
+            title: "2. El objeto event (e)",
+            items: [
+              "e.target: elemento exacto que disparó el evento. e.key: tecla presionada en keydown.",
+              "e.preventDefault(): evita el comportamiento por defecto (como recargar la página en submit)."
+            ]
+          },
+          {
+            title: "3. Eventos comunes",
+            items: [
+              "Mouse: click, dblclick, mouseenter, mouseleave. Teclado: keydown. Carga: DOMContentLoaded.",
+              "Formularios: input (se dispara en tiempo real con cada tecla) vs change (al confirmar/salir del campo)."
+            ]
+          },
+          {
+            title: "4. Delegación de eventos",
+            items: [
+              "Agrega un solo addEventListener al contenedor padre y verifica e.target (o e.target.closest(\"selector\")).",
+              "Resuelve el problema de elementos creados dinámicamente después de cargar la página."
+            ]
+          }
+        ],
+        questions: [
+          {
+            id: 1,
+            topic: "addEventListener",
+            type: "choice",
+            prompt: "¿Por qué se recomienda usar <code>addEventListener()</code> en JavaScript en lugar del atributo <code>onclick</code> en el HTML?",
+            options: [
+              "Porque onclick ya no funciona en ningún navegador.",
+              "Porque mantiene separado el HTML del JavaScript y permite agregar múltiples escuchadores al mismo elemento sin sobrescribirlos.",
+              "Porque addEventListener no necesita selectores del DOM.",
+              "Porque onclick solo funciona con teclas."
+            ],
+            answer: 1,
+            explanation: "addEventListener separa la estructura de la lógica y permite registrar varios manejadores para un mismo evento en el mismo elemento."
+          },
+          {
+            id: 2,
+            topic: "Errores comunes",
+            type: "choice",
+            prompt: "Escribes <code>boton.addEventListener(\"click\", saludar());</code> y notas que <code>saludar</code> se ejecuta apenas carga la página y no al hacer clic. ¿Por qué?",
+            options: [
+              "Porque falta el evento mouseenter.",
+              "Porque pusiste paréntesis () en saludar(), ejecutando la función de inmediato en lugar de pasar su referencia.",
+              "Porque click debe escribirse en mayúsculas.",
+              "Porque saludar no tiene return."
+            ],
+            answer: 1,
+            explanation: "Debes pasar la referencia sin paréntesis (saludar) o envolverla en una función flecha (() => saludar()) para que se ejecute solo cuando ocurra el clic."
+          },
+          {
+            id: 3,
+            topic: "El objeto event",
+            type: "choice",
+            prompt: "Dentro de un escuchador de eventos <code>(e) => { ... }</code>, ¿qué contiene la propiedad <code>e.target</code>?",
+            options: [
+              "El nombre del archivo JavaScript.",
+              "El elemento HTML exacto sobre el que se disparó el evento.",
+              "La cantidad de clics dados en la sesión.",
+              "Siempre el elemento <body>."
+            ],
+            answer: 1,
+            explanation: "e.target apunta al elemento del DOM donde ocurrió originalmente el evento (por ejemplo, el botón específico dentro de una lista)."
+          },
+          {
+            id: 4,
+            topic: "Eventos de formulario",
+            type: "choice",
+            prompt: "¿Cuál es la diferencia entre los eventos <code>input</code> y <code>change</code> en un campo de texto?",
+            options: [
+              "input se dispara en tiempo real cada vez que cambia el valor (con cada tecla); change se dispara cuando el usuario confirma el cambio o sale del campo.",
+              "change se dispara en cada tecla e input solo al enviar el formulario.",
+              "input solo funciona en botones y change en formularios.",
+              "No existe diferencia."
+            ],
+            answer: 0,
+            explanation: "input reacciona al instante mientras el usuario escribe (ideal para buscadores en vivo), mientras que change espera a que pierda el foco o se seleccione una opción."
+          },
+          {
+            id: 5,
+            topic: "preventDefault",
+            type: "choice",
+            prompt: "Al presionar el botón de enviar en un formulario, la página se recarga y se borra todo en consola. ¿Qué método debes llamar en el evento <code>submit</code>?",
+            options: [
+              "e.stopForm()",
+              "e.preventDefault()",
+              "formulario.cancel()",
+              "return false;"
+            ],
+            answer: 1,
+            explanation: "e.preventDefault() detiene el comportamiento predeterminado del navegador (recargar la página al enviar un formulario o navegar al hacer clic en un enlace)."
+          },
+          {
+            id: 6,
+            topic: "Delegación de eventos",
+            type: "choice",
+            prompt: "¿Qué es la <strong>delegación de eventos</strong> y qué problema resuelve?",
+            options: [
+              "Es poner onclick en cada etiqueta HTML para ahorrar código.",
+              "Es colocar un único addEventListener en el contenedor padre para manejar clics de elementos hijos, resolviendo que elementos agregados dinámicamente también respondan.",
+              "Es enviar eventos de un archivo CSS a otro.",
+              "Es usar solo eventos de teclado en lugar de mouse."
+            ],
+            answer: 1,
+            explanation: "Gracias a la propagación de eventos, el contenedor padre escucha los clics de todos sus hijos (incluso los creados después con createElement) revisando e.target."
+          },
+          {
+            id: 7,
+            topic: "Delegación de eventos",
+            type: "choice",
+            prompt: "En una lista con delegación de eventos, el botón eliminar tiene un <code>&lt;span&gt;</code> adentro. Si haces clic justo en el texto del <code>&lt;span&gt;</code>, <code>e.target</code> es el <code>&lt;span&gt;</code> y no el botón. ¿Cómo lo solucionas?",
+            options: [
+              "Usando e.target.closest(\".btn-eliminar\")",
+              "Usando e.target.firstElementChild",
+              "Quitando el addEventListener del padre",
+              "Usando e.preventDefault()"
+            ],
+            answer: 0,
+            explanation: "e.target.closest(\".btn-eliminar\") busca el botón mismo o su ancestro más cercano con esa clase, funcionando sin importar si el clic cayó en un ícono o span interno."
+          },
+          {
+            id: 8,
+            topic: "El objeto event",
+            type: "short",
+            prompt: "En un evento de teclado (<code>keydown</code>), ¿qué propiedad del objeto <code>e</code> indica la tecla exacta que presionó el usuario? (escribe solo el nombre de la propiedad después de <code>e.</code>)",
+            acceptedAnswers: ["key"],
+            placeholder: "Ej: target",
+            explanation: "e.key contiene el valor de la tecla presionada (por ejemplo \"Enter\", \"Escape\" o \"a\")."
+          },
+          {
+            id: 9,
+            topic: "Eventos comunes",
+            type: "choice",
+            prompt: "¿Qué evento se dispara cuando el documento HTML ha sido completamente cargado y analizado, sin esperar hojas de estilo o imágenes?",
+            options: ["click", "DOMContentLoaded", "mouseenter", "change"],
+            answer: 1,
+            explanation: "DOMContentLoaded se dispara en document cuando el árbol DOM ya está listo para manipularse."
+          },
+          {
+            id: 10,
+            topic: "Eventos comunes",
+            type: "choice",
+            prompt: "¿Qué par de eventos del mouse se usan para detectar cuando el cursor entra y sale de un elemento?",
+            options: [
+              "focus y blur",
+              "mouseenter y mouseleave",
+              "input y change",
+              "keydown y submit"
+            ],
+            answer: 1,
+            explanation: "mouseenter se dispara cuando el puntero entra al elemento y mouseleave cuando sale de él (mientras que focus/blur son para foco de campos)."
+          },
+          {
+            id: 11,
+            topic: "classList.toggle",
+            type: "boolean",
+            prompt: "Verdadero o falso: Al pasar un segundo argumento booleano a <code>elemento.classList.toggle(\"activo\", condicion)</code>, la clase se agrega si <code>condicion</code> es verdadera y se quita si es falsa.",
+            options: ["Verdadero", "Falso"],
+            answer: 0,
+            explanation: "Verdadero. El segundo parámetro booleano fuerza a que la clase esté presente (true) o ausente (false) según la condición."
+          },
+          {
+            id: 12,
+            topic: "Errores comunes",
+            type: "choice",
+            prompt: "Agregas un <code>addEventListener(\"click\", ...)</code> a todos los <code>.btn-borrar</code> al iniciar la página, pero los botones nuevos creados después no funcionan. ¿Por qué?",
+            options: [
+              "Porque querySelectorAll solo selecciona los elementos que ya existían en ese momento; debes usar delegación de eventos en el padre.",
+              "Porque los botones creados con createElement no soportan clics.",
+              "Porque falta usar innerHTML en el body.",
+              "Porque addEventListener solo funciona una vez por página."
+            ],
+            answer: 0,
+            explanation: "Los elementos creados dinámicamente después de la carga inicial no tienen listeners propios; la delegación de eventos en el contenedor padre soluciona esto."
+          }
+        ]
+      }
+    ];
+
+    const STORAGE_KEY = "js_evals_progress_v1";
+
+    // Estado por evaluación
+    const evalStates = {};
+    EVALUATIONS.forEach(ev => {
+      evalStates[ev.id] = {
+        mode: "exam",
+        activeTopic: "Todos",
+        answers: {},
+        checkedInStudy: {},
+        submitted: false,
+        onlyWrongFilter: false,
+        seconds: 0,
+        timerPaused: false,
+        bestScore: null // { correct, total, grade5, pct }
+      };
+    });
+
+    // Cargar progreso guardado si existe
+    try {
+      const saved = localStorage.getItem(STORAGE_KEY);
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        Object.keys(parsed).forEach(id => {
+          if (evalStates[id] && parsed[id]) {
+            evalStates[id].bestScore = parsed[id].bestScore || null;
+          }
+        });
+      }
+    } catch (e) {}
+
+    function saveProgress() {
+      try {
+        const toSave = {};
+        Object.keys(evalStates).forEach(id => {
+          toSave[id] = { bestScore: evalStates[id].bestScore };
+        });
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(toSave));
+      } catch (e) {}
+    }
+
+    let currentEvalId = null;
+
+    // DOM Elements
+    const homeViewEl = document.getElementById("home-view");
+    const quizViewEl = document.getElementById("quiz-view");
+    const evalsGridEl = document.getElementById("evals-grid");
+    const globalCompletedEl = document.getElementById("global-completed");
+    const globalAverageEl = document.getElementById("global-average");
+    const clearAllProgressBtn = document.getElementById("clear-all-progress-btn");
+
+    const backHomeBtn = document.getElementById("back-home-btn");
+    const backAfterBtn = document.getElementById("back-after-btn");
+    const quizNotionLinkEl = document.getElementById("quiz-notion-link");
+    const quizBadgeEl = document.getElementById("quiz-badge");
+    const quizCountBadgeEl = document.getElementById("quiz-count-badge");
+    const quizTitleEl = document.getElementById("quiz-title");
+    const quizSubtitleEl = document.getElementById("quiz-subtitle");
+
+    const questionsListEl = document.getElementById("questions-list");
+    const topicFiltersEl = document.getElementById("topic-filters");
+    const progressTextEl = document.getElementById("progress-text");
+    const progressBarEl = document.getElementById("progress-bar");
+    const timerDisplayEl = document.getElementById("timer-display");
+    const toggleTimerBtn = document.getElementById("toggle-timer-btn");
+    const modeExamBtn = document.getElementById("mode-exam-btn");
+    const modeStudyBtn = document.getElementById("mode-study-btn");
+    const notesPanelEl = document.getElementById("notes-panel");
+    const notesTitleEl = document.getElementById("notes-title");
+    const notesGridEl = document.getElementById("notes-grid");
+    const toggleNotesBtn = document.getElementById("toggle-notes-btn");
+    const closeNotesBtn = document.getElementById("close-notes-btn");
+    const resetBtn = document.getElementById("reset-btn");
+    const quizFormEl = document.getElementById("quiz-form");
+    const submitBarEl = document.getElementById("submit-bar");
+    const submitHintEl = document.getElementById("submit-hint");
+    const resultsPanelEl = document.getElementById("results-panel");
+    const scoreHeadlineEl = document.getElementById("score-headline");
+    const scoreSubtextEl = document.getElementById("score-subtext");
+    const grade5El = document.getElementById("grade-5");
+    const gradePctEl = document.getElementById("grade-pct");
+    const topicBreakdownEl = document.getElementById("topic-breakdown");
+    const reviewWrongBtn = document.getElementById("review-wrong-btn");
+    const showAllAfterBtn = document.getElementById("show-all-after-btn");
+    const retryBtn = document.getElementById("retry-btn");
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function formatTime(totalSeconds) {
+      const m = String(Math.floor(totalSeconds / 60)).padStart(2, "0");
+      const s = String(totalSeconds % 60).padStart(2, "0");
+      return `${m}:${s}`;
+    }
+
+    setInterval(() => {
+      if (!currentEvalId) return;
+      const st = evalStates[currentEvalId];
+      if (!st.timerPaused && !st.submitted) {
+        st.seconds += 1;
+        timerDisplayEl.textContent = formatTime(st.seconds);
+      }
+    }, 1000);
+
+    // ==================== HOME VIEW ====================
+    function renderHome() {
+      let completedCount = 0;
+      let sumGrade5 = 0;
+
+      EVALUATIONS.forEach(ev => {
+        const best = evalStates[ev.id].bestScore;
+        if (best) {
+          completedCount += 1;
+          sumGrade5 += Number(best.grade5);
+        }
+      });
+
+      globalCompletedEl.textContent = `${completedCount} / ${EVALUATIONS.length}`;
+      globalAverageEl.textContent = completedCount > 0 ? (sumGrade5 / completedCount).toFixed(1) : "—";
+
+      evalsGridEl.innerHTML = EVALUATIONS.map(ev => {
+        const st = evalStates[ev.id];
+        const best = st.bestScore;
+        const statusBadge = best
+          ? `<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800">Nota: ${best.grade5} / 5.0 (${best.pct}%)</span>`
+          : `<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-slate-100 text-slate-600">Pendiente</span>`;
+
+        return `
+          <article class="eval-card bg-white border border-slate-200 rounded-2xl p-5 shadow-sm flex flex-col justify-between gap-4">
+            <div>
+              <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+                <div class="flex items-center gap-2">
+                  <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-100 text-amber-800">${escapeHtml(ev.badge)}</span>
+                  <span class="text-xs font-medium text-slate-500">${ev.questions.length} preguntas</span>
+                </div>
+                ${statusBadge}
+              </div>
+              <h2 class="text-lg font-bold text-slate-900 leading-snug">${escapeHtml(ev.title)}</h2>
+              <p class="text-xs sm:text-sm text-slate-600 mt-1.5 leading-relaxed">${escapeHtml(ev.subtitle)}</p>
+            </div>
+            <div class="pt-3 border-t border-slate-100 flex items-center justify-between gap-3">
+              <a href="${escapeHtml(ev.notionUrl)}" target="_blank" rel="noopener noreferrer" class="text-xs font-medium text-slate-500 hover:text-indigo-600 hover:underline">
+                Guía Notion ↗
+              </a>
+              <button type="button" data-open-eval="${escapeHtml(ev.id)}" class="open-eval-btn inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-semibold bg-indigo-600 text-white hover:bg-indigo-700 shadow-sm transition">
+                ${best ? "Volver a presentar" : "Presentar evaluación"}
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" />
+                </svg>
+              </button>
+            </div>
+          </article>
+        `;
+      }).join("");
+    }
+
+    function openEvaluation(evalId) {
+      currentEvalId = evalId;
+      const ev = EVALUATIONS.find(e => e.id === evalId);
+      const st = evalStates[evalId];
+
+      homeViewEl.classList.add("hidden");
+      quizViewEl.classList.remove("hidden");
+      notesPanelEl.classList.add("hidden");
+
+      quizBadgeEl.textContent = ev.badge;
+      quizCountBadgeEl.textContent = `${ev.questions.length} preguntas`;
+      quizTitleEl.textContent = `Evaluación: ${ev.title}`;
+      quizSubtitleEl.textContent = ev.subtitle;
+      quizNotionLinkEl.href = ev.notionUrl;
+
+      notesTitleEl.textContent = ev.notesTitle;
+      notesGridEl.innerHTML = ev.notes.map(section => `
+        <div class="bg-slate-50 rounded-xl p-4 border border-slate-200">
+          <h3 class="font-semibold text-slate-900 mb-1.5">${escapeHtml(section.title)}</h3>
+          <ul class="space-y-1 list-disc list-inside text-xs sm:text-sm">
+            ${section.items.map(item => `<li>${escapeHtml(item)}</li>`).join("")}
+          </ul>
+        </div>
+      `).join("");
+
+      timerDisplayEl.textContent = formatTime(st.seconds);
+      toggleTimerBtn.textContent = st.timerPaused ? "Reanudar" : "Pausar";
+
+      if (st.submitted) {
+        renderResults();
+      } else {
+        resultsPanelEl.classList.add("hidden");
+        submitBarEl.classList.remove("hidden");
+      }
+
+      syncModeButtons();
+      renderTopicFilters();
+      renderQuestions();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function goHome() {
+      currentEvalId = null;
+      quizViewEl.classList.add("hidden");
+      homeViewEl.classList.remove("hidden");
+      renderHome();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    // ==================== QUIZ LOGIC ====================
+    function getCurrentEval() {
+      return EVALUATIONS.find(e => e.id === currentEvalId);
+    }
+
+    function isQuestionCorrect(q, st) {
+      const userAns = st.answers[q.id];
+      if (userAns === undefined || userAns === null || userAns === "") return false;
+      if (q.type === "short") {
+        const cleaned = String(userAns).trim().replace(/^["']|["']$/g, "");
+        return q.acceptedAnswers.some(acc =>
+          q.caseSensitive ? cleaned === acc : cleaned.toLowerCase() === acc.toLowerCase()
+        );
+      }
+      return Number(userAns) === q.answer;
+    }
+
+    function isQuestionAnswered(q, st) {
+      const val = st.answers[q.id];
+      if (val === undefined || val === null) return false;
+      if (q.type === "short") return String(val).trim().length > 0;
+      return true;
+    }
+
+    function updateProgress() {
+      const ev = getCurrentEval();
+      const st = evalStates[currentEvalId];
+      const answeredCount = ev.questions.filter(q => isQuestionAnswered(q, st)).length;
+      const pct = Math.round((answeredCount / ev.questions.length) * 100);
+      progressTextEl.textContent = `${answeredCount} / ${ev.questions.length}`;
+      progressBarEl.style.width = `${pct}%`;
+    }
+
+    function renderTopicFilters() {
+      const ev = getCurrentEval();
+      const st = evalStates[currentEvalId];
+      const topics = ["Todos", ...new Set(ev.questions.map(q => q.topic))];
+
+      topicFiltersEl.innerHTML = topics.map(topic => {
+        const active = st.activeTopic === topic;
+        return `
+          <button
+            type="button"
+            data-topic="${escapeHtml(topic)}"
+            class="topic-pill px-3 py-1 rounded-full text-xs font-medium transition ${
+              active
+                ? "bg-slate-900 text-white"
+                : "bg-slate-100 text-slate-600 hover:bg-slate-200"
+            }"
+          >
+            ${escapeHtml(topic)}
+          </button>
+        `;
+      }).join("");
+    }
+
+    function renderQuestions() {
+      const ev = getCurrentEval();
+      const st = evalStates[currentEvalId];
+
+      const visible = ev.questions.filter(q => {
+        if (st.activeTopic !== "Todos" && q.topic !== st.activeTopic) return false;
+        if (st.submitted && st.onlyWrongFilter && isQuestionCorrect(q, st)) return false;
+        return true;
+      });
+
+      if (visible.length === 0) {
+        questionsListEl.innerHTML = `
+          <div class="bg-white border border-slate-200 rounded-2xl p-8 text-center text-slate-600">
+            <p class="font-medium text-slate-800">No hay preguntas que coincidan con este filtro.</p>
+            <p class="text-sm mt-1">Prueba seleccionando otro tema o viendo todas las preguntas.</p>
+          </div>
+        `;
+        updateProgress();
+        return;
+      }
+
+      questionsListEl.innerHTML = visible.map(q => {
+        const showFeedback = st.submitted || (st.mode === "study" && st.checkedInStudy[q.id]);
+        const correct = isQuestionCorrect(q, st);
+        const answered = isQuestionAnswered(q, st);
+
+        let cardBorder = "border-slate-200";
+        let statusBadge = "";
+        if (showFeedback) {
+          if (correct) {
+            cardBorder = "border-emerald-300";
+            statusBadge = `<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800">Correcta</span>`;
+          } else {
+            cardBorder = "border-rose-300";
+            statusBadge = `<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-rose-100 text-rose-800">${answered ? "Incorrecta" : "Sin responder"}</span>`;
+          }
+        }
+
+        let inputHtml = "";
+        if (q.type === "choice" || q.type === "boolean") {
+          const locked = st.submitted || (st.mode === "study" && st.checkedInStudy[q.id]);
+          inputHtml = `<div class="mt-4 space-y-2.5">` + q.options.map((opt, idx) => {
+            const isSelected = st.answers[q.id] === idx;
+            const isRightOption = idx === q.answer;
+            let optClass = "border-slate-200 bg-white text-slate-800";
+
+            if (showFeedback) {
+              if (isRightOption) {
+                optClass = "border-emerald-400 bg-emerald-50 text-emerald-950 font-medium";
+              } else if (isSelected && !isRightOption) {
+                optClass = "border-rose-400 bg-rose-50 text-rose-950";
+              } else {
+                optClass = "border-slate-200 bg-slate-50 text-slate-500";
+              }
+            } else if (isSelected) {
+              optClass = "border-indigo-600 bg-indigo-50 text-indigo-950 font-medium";
+            }
+
+            return `
+              <label class="option-card ${locked ? "disabled-option cursor-default" : "cursor-pointer"} flex items-start gap-3 p-3.5 rounded-xl border ${optClass}">
+                <input
+                  type="radio"
+                  name="q-${q.id}"
+                  value="${idx}"
+                  data-qid="${q.id}"
+                  class="q-radio mt-0.5 h-4 w-4 text-indigo-600 border-slate-300 focus:ring-indigo-500"
+                  ${isSelected ? "checked" : ""}
+                  ${locked ? "disabled" : ""}
+                />
+                <span class="text-sm leading-relaxed">${escapeHtml(opt)}</span>
+              </label>
+            `;
+          }).join("") + `</div>`;
+        } else if (q.type === "short") {
+          const locked = st.submitted || (st.mode === "study" && st.checkedInStudy[q.id]);
+          const val = st.answers[q.id] ?? "";
+          let inputBorder = "border-slate-300 focus:border-indigo-500 focus:ring-indigo-500";
+          if (showFeedback) {
+            inputBorder = correct
+              ? "border-emerald-400 bg-emerald-50 text-emerald-900"
+              : "border-rose-400 bg-rose-50 text-rose-900";
+          }
+          inputHtml = `
+            <div class="mt-4">
+              <input
+                type="text"
+                data-qid="${q.id}"
+                value="${escapeHtml(val)}"
+                placeholder="${escapeHtml(q.placeholder || "Tu respuesta...")}"
+                ${locked ? "disabled" : ""}
+                class="q-short w-full sm:max-w-sm px-3.5 py-2.5 rounded-xl border text-sm font-mono ${inputBorder} outline-none transition"
+              />
+              ${showFeedback && !correct ? `<p class="mt-2 text-xs font-medium text-emerald-700">Respuesta esperada: <code class="bg-emerald-100 px-1.5 py-0.5 rounded">${escapeHtml(q.acceptedAnswers[0])}</code></p>` : ""}
+            </div>
+          `;
+        }
+
+        const checkBtnHtml = st.mode === "study" && !st.submitted && !st.checkedInStudy[q.id]
+          ? `<div class="mt-4 flex justify-end">
+               <button type="button" data-check-qid="${q.id}" class="check-study-btn px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200 hover:bg-indigo-100 transition">
+                 Comprobar respuesta
+               </button>
+             </div>`
+          : "";
+
+        const explanationHtml = showFeedback
+          ? `<div class="mt-4 p-3.5 rounded-xl bg-slate-50 border border-slate-200 text-xs sm:text-sm text-slate-700 fade-in">
+               <span class="font-semibold text-slate-900">Explicación:</span> ${escapeHtml(q.explanation)}
+             </div>`
+          : "";
+
+        return `
+          <article class="bg-white border ${cardBorder} rounded-2xl p-5 sm:p-6 shadow-sm">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+              <div class="flex items-center gap-2">
+                <span class="inline-flex items-center justify-center w-6 h-6 rounded-full bg-slate-900 text-white text-xs font-bold">${q.id}</span>
+                <span class="text-xs font-medium text-slate-500">${escapeHtml(q.topic)}</span>
+              </div>
+              ${statusBadge}
+            </div>
+            <h3 class="text-base font-semibold text-slate-900 leading-snug">${q.prompt}</h3>
+            ${q.code ? `<pre class="mt-3 p-3.5 rounded-xl bg-slate-900 text-slate-100 text-xs sm:text-sm overflow-x-auto leading-relaxed"><code>${escapeHtml(q.code)}</code></pre>` : ""}
+            ${inputHtml}
+            ${checkBtnHtml}
+            ${explanationHtml}
+          </article>
+        `;
+      }).join("");
+
+      updateProgress();
+    }
+
+    function renderResults() {
+      const ev = getCurrentEval();
+      const st = evalStates[currentEvalId];
+      const total = ev.questions.length;
+      const correctCount = ev.questions.filter(q => isQuestionCorrect(q, st)).length;
+      const pct = Math.round((correctCount / total) * 100);
+      const grade5 = ((correctCount / total) * 5).toFixed(1);
+
+      st.bestScore = { correct: correctCount, total, grade5, pct };
+      saveProgress();
+
+      let headline = "";
+      let subtext = "";
+      if (pct >= 90) {
+        headline = "¡Excelente dominio del tema!";
+        subtext = `Acertaste ${correctCount} de ${total} preguntas en ${formatTime(st.seconds)}. Estás muy bien preparado en ${ev.badge}.`;
+      } else if (pct >= 70) {
+        headline = "¡Buen trabajo, vas por muy buen camino!";
+        subtext = `Acertaste ${correctCount} de ${total} preguntas en ${formatTime(st.seconds)}. Repasa los puntos que fallaste abajo para asegurar el 100%.`;
+      } else {
+        headline = "Buen intento, toca reforzar algunos conceptos";
+        subtext = `Acertaste ${correctCount} de ${total} preguntas en ${formatTime(st.seconds)}. Revisa las explicaciones y abre la Guía rápida para repasar.`;
+      }
+
+      scoreHeadlineEl.textContent = headline;
+      scoreSubtextEl.textContent = subtext;
+      grade5El.textContent = grade5;
+      gradePctEl.textContent = `${pct}%`;
+
+      const topicStats = {};
+      ev.questions.forEach(q => {
+        if (!topicStats[q.topic]) topicStats[q.topic] = { total: 0, correct: 0 };
+        topicStats[q.topic].total += 1;
+        if (isQuestionCorrect(q, st)) topicStats[q.topic].correct += 1;
+      });
+
+      topicBreakdownEl.innerHTML = Object.entries(topicStats).map(([topic, stat]) => {
+        const ok = stat.correct === stat.total;
+        return `
+          <div class="p-3 rounded-xl border ${ok ? "border-emerald-200 bg-emerald-50/50" : "border-slate-200 bg-slate-50"} flex items-center justify-between gap-2">
+            <span class="text-xs font-medium text-slate-700">${escapeHtml(topic)}</span>
+            <span class="text-xs font-bold ${ok ? "text-emerald-700" : "text-slate-900"}">${stat.correct}/${stat.total}</span>
+          </div>
+        `;
+      }).join("");
+
+      reviewWrongBtn.classList.toggle("hidden", correctCount >= total);
+      resultsPanelEl.classList.remove("hidden");
+      submitBarEl.classList.add("hidden");
+    }
+
+    function syncModeButtons() {
+      const st = evalStates[currentEvalId];
+      if (st.mode === "exam") {
+        modeExamBtn.className = "px-3 py-1.5 rounded-lg text-xs font-semibold transition bg-indigo-600 text-white";
+        modeStudyBtn.className = "px-3 py-1.5 rounded-lg text-xs font-semibold transition bg-slate-100 text-slate-700 hover:bg-slate-200";
+        submitHintEl.innerHTML = "Responde todas las preguntas y presiona <strong>Finalizar y calificar</strong> para ver tu nota y explicaciones.";
+      } else {
+        modeStudyBtn.className = "px-3 py-1.5 rounded-lg text-xs font-semibold transition bg-indigo-600 text-white";
+        modeExamBtn.className = "px-3 py-1.5 rounded-lg text-xs font-semibold transition bg-slate-100 text-slate-700 hover:bg-slate-200";
+        submitHintEl.innerHTML = "Puedes comprobar cada pregunta al instante o presionar <strong>Finalizar y calificar</strong> para ver tu nota global.";
+      }
+      submitBarEl.classList.toggle("hidden", st.submitted);
+    }
+
+    function resetCurrentQuiz() {
+      const st = evalStates[currentEvalId];
+      st.answers = {};
+      st.checkedInStudy = {};
+      st.submitted = false;
+      st.onlyWrongFilter = false;
+      st.activeTopic = "Todos";
+      st.seconds = 0;
+      st.timerPaused = false;
+      timerDisplayEl.textContent = "00:00";
+      toggleTimerBtn.textContent = "Pausar";
+      resultsPanelEl.classList.add("hidden");
+      submitBarEl.classList.remove("hidden");
+      renderTopicFilters();
+      renderQuestions();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    // ==================== EVENT LISTENERS ====================
+    evalsGridEl.addEventListener("click", (e) => {
+      const btn = e.target.closest(".open-eval-btn");
+      if (btn) openEvaluation(btn.dataset.openEval);
+    });
+
+    clearAllProgressBtn.addEventListener("click", () => {
+      EVALUATIONS.forEach(ev => {
+        evalStates[ev.id].bestScore = null;
+      });
+      try { localStorage.removeItem(STORAGE_KEY); } catch (e) {}
+      renderHome();
+    });
+
+    backHomeBtn.addEventListener("click", goHome);
+    backAfterBtn.addEventListener("click", goHome);
+
+    questionsListEl.addEventListener("change", (e) => {
+      if (e.target.classList.contains("q-radio")) {
+        const qid = Number(e.target.dataset.qid);
+        evalStates[currentEvalId].answers[qid] = Number(e.target.value);
+        renderQuestions();
+      }
+    });
+
+    questionsListEl.addEventListener("input", (e) => {
+      if (e.target.classList.contains("q-short")) {
+        const qid = Number(e.target.dataset.qid);
+        evalStates[currentEvalId].answers[qid] = e.target.value;
+        updateProgress();
+      }
+    });
+
+    questionsListEl.addEventListener("click", (e) => {
+      const checkBtn = e.target.closest(".check-study-btn");
+      if (checkBtn) {
+        const qid = Number(checkBtn.dataset.checkQid);
+        evalStates[currentEvalId].checkedInStudy[qid] = true;
+        renderQuestions();
+      }
+    });
+
+    topicFiltersEl.addEventListener("click", (e) => {
+      const btn = e.target.closest(".topic-pill");
+      if (btn) {
+        evalStates[currentEvalId].activeTopic = btn.dataset.topic;
+        renderTopicFilters();
+        renderQuestions();
+      }
+    });
+
+    modeExamBtn.addEventListener("click", () => {
+      evalStates[currentEvalId].mode = "exam";
+      syncModeButtons();
+      renderQuestions();
+    });
+
+    modeStudyBtn.addEventListener("click", () => {
+      evalStates[currentEvalId].mode = "study";
+      syncModeButtons();
+      renderQuestions();
+    });
+
+    toggleTimerBtn.addEventListener("click", () => {
+      const st = evalStates[currentEvalId];
+      st.timerPaused = !st.timerPaused;
+      toggleTimerBtn.textContent = st.timerPaused ? "Reanudar" : "Pausar";
+    });
+
+    toggleNotesBtn.addEventListener("click", () => {
+      notesPanelEl.classList.toggle("hidden");
+    });
+
+    closeNotesBtn.addEventListener("click", () => {
+      notesPanelEl.classList.add("hidden");
+    });
+
+    resetBtn.addEventListener("click", resetCurrentQuiz);
+    retryBtn.addEventListener("click", resetCurrentQuiz);
+
+    reviewWrongBtn.addEventListener("click", () => {
+      const st = evalStates[currentEvalId];
+      st.onlyWrongFilter = true;
+      st.activeTopic = "Todos";
+      renderTopicFilters();
+      renderQuestions();
+    });
+
+    showAllAfterBtn.addEventListener("click", () => {
+      evalStates[currentEvalId].onlyWrongFilter = false;
+      renderQuestions();
+    });
+
+    quizFormEl.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const st = evalStates[currentEvalId];
+      st.submitted = true;
+      st.onlyWrongFilter = false;
+      renderResults();
+      renderQuestions();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    });
+
+    // Init
+    renderHome();
+  </script>
+</body>
+</html>
